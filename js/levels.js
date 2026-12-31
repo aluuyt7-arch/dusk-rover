@@ -18,7 +18,7 @@ export const LEVELS = [
     ],
     bridges: [],
     obstacles: [
-      { x: 1210, y: 382, w: 48, h: 48, angle: 0, isStatic: false }
+      { x: 1210, y: 382, w: 38, h: 38, angle: 0, isStatic: false }
     ]
   },
   {
@@ -46,8 +46,8 @@ export const LEVELS = [
       { startX: 740, startY: 386, endX: 1540, endY: 386, planks: 12 }
     ],
     obstacles: [
-      { x: 1960, y: 350, w: 46, h: 46, angle: 0, isStatic: false },
-      { x: 2010, y: 350, w: 46, h: 46, angle: 0, isStatic: false }
+      { x: 1920, y: 355, w: 34, h: 34, angle: 0, isStatic: false },
+      { x: 2060, y: 355, w: 34, h: 34, angle: 0, isStatic: false }
     ]
   },
   {
@@ -74,7 +74,7 @@ export const LEVELS = [
       { startX: 1220, startY: 425, endX: 1880, endY: 425, planks: 10 }
     ],
     obstacles: [
-      { x: 2950, y: 380, w: 54, h: 54, angle: 0, isStatic: false }
+      { x: 2950, y: 380, w: 40, h: 40, angle: 0, isStatic: false }
     ]
   }
 ];
