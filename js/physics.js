@@ -34,41 +34,36 @@ export class PhysicsWorld {
     this.crashed = false;
     this.won = false;
 
-    // Build solid terrain slabs from segment polylines
     this._buildTerrainChain(level.segments);
     if (level.secondTerrain) {
       this._buildTerrainChain(level.secondTerrain);
     }
 
-    // Build multi-segment articulated suspension bridges
     for (const bridge of level.bridges || []) {
       this._buildBridge(bridge);
     }
 
-    // Build interactive physics obstacles (crates)
     for (const obs of level.obstacles || []) {
       const box = Bodies.rectangle(obs.x, obs.y, obs.w, obs.h, {
         isStatic: !!obs.isStatic,
-        density: 0.0022,
-        friction: 0.85,
-        restitution: 0.08,
+        density: 0.0014,
+        friction: 0.55,
+        frictionStatic: 0.6,
+        restitution: 0.12,
         label: 'obstacle'
       });
       this.obstacles.push(box);
       World.add(this.world, box);
     }
 
-    // Build articulated rover with dual spring-damper wheels
     this.car = this._buildVehicle(level.spawn.x, level.spawn.y);
 
-    // Track wheel contact state for authentic traction vs mid-air control
     Events.on(this.engine, 'collisionActive', (event) => {
       let contacts = 0;
       for (const pair of event.pairs) {
         const a = pair.bodyA;
         const b = pair.bodyB;
-        const wheelHit =
-          a.label === 'wheel' || b.label === 'wheel';
+        const wheelHit = a.label === 'wheel' || b.label === 'wheel';
         const surfaceHit =
           a.label === 'terrain' || b.label === 'terrain' ||
           a.label === 'bridge' || b.label === 'bridge' ||
@@ -95,7 +90,6 @@ export class PhysicsWorld {
       const midX = (p1.x + p2.x) * 0.5;
       const midY = (p1.y + p2.y) * 0.5;
 
-      // Offset perpendicular downward so the top edge aligns with p1 -> p2
       const nx = -Math.sin(angle);
       const ny = Math.cos(angle);
       const cx = midX + nx * (thickness * 0.5);
@@ -213,8 +207,8 @@ export class PhysicsWorld {
       bodyA: chassis,
       pointA: { x: -wheelOffsetX, y: 8 },
       bodyB: wheelRear,
-      stiffness: PHYSICS.suspensionStiffness,
-      damping: PHYSICS.suspensionDamping,
+      stiffness: Math.max(PHYSICS.suspensionStiffness, 0.42),
+      damping: Math.max(PHYSICS.suspensionDamping, 0.3),
       length: 22
     });
 
@@ -222,8 +216,8 @@ export class PhysicsWorld {
       bodyA: chassis,
       pointA: { x: wheelOffsetX, y: 8 },
       bodyB: wheelFront,
-      stiffness: PHYSICS.suspensionStiffness,
-      damping: PHYSICS.suspensionDamping,
+      stiffness: Math.max(PHYSICS.suspensionStiffness, 0.42),
+      damping: Math.max(PHYSICS.suspensionDamping, 0.3),
       length: 22
     });
 
@@ -246,23 +240,19 @@ export class PhysicsWorld {
 
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
-    // Apply wheel angular velocity & torque
     if (dir !== 0) {
-      const target = dir * PHYSICS.maxWheelAngularSpeed;
+      const target = dir * Math.max(PHYSICS.maxWheelAngularSpeed, 0.78);
       if (this.wheelContacts > 0) {
-        Body.setAngularVelocity(wheelRear, wheelRear.angularVelocity + (target - wheelRear.angularVelocity) * 0.18);
-        Body.setAngularVelocity(wheelFront, wheelFront.angularVelocity + (target - wheelFront.angularVelocity) * 0.18);
-        Body.applyForce(chassis, chassis.position, { x: dir * PHYSICS.driveTorque * 0.08, y: 0 });
+        Body.setAngularVelocity(wheelRear, wheelRear.angularVelocity + (target - wheelRear.angularVelocity) * 0.28);
+        Body.setAngularVelocity(wheelFront, wheelFront.angularVelocity + (target - wheelFront.angularVelocity) * 0.28);
+        Body.applyForce(chassis, chassis.position, { x: dir * 0.0085, y: -0.0012 });
       }
-      // Responsive mid-air & chassis pitch torque (core Drive Mad feel)
-      chassis.torque += dir * (this.wheelContacts > 0 ? PHYSICS.airPitchTorque * 0.45 : PHYSICS.airPitchTorque);
+      chassis.torque += dir * (this.wheelContacts > 0 ? PHYSICS.airPitchTorque * 0.55 : PHYSICS.airPitchTorque * 1.15);
     }
 
-    // Reset per-frame contact sample before stepping
     this.wheelContacts = 0;
     Engine.update(this.engine, PHYSICS.fixedDeltaMs);
 
-    // Rollover / flip detection
     const angle = Math.abs(Math.atan2(Math.sin(chassis.angle), Math.cos(chassis.angle)));
     if (angle > PHYSICS.flipAngleThreshold) {
       this.flipCounter++;
@@ -273,12 +263,10 @@ export class PhysicsWorld {
       this.flipCounter = Math.max(0, this.flipCounter - 2);
     }
 
-    // Abyss fall check
     if (chassis.position.y > 1050) {
       this.crashed = true;
     }
 
-    // Goal beacon check
     if (chassis.position.x >= this.goalX) {
       this.won = true;
     }
